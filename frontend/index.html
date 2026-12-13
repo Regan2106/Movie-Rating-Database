@@ -4,168 +4,45 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Movie Ratings</title>
-  <style>
-    :root {
-      --bg: #14181c;
-      --panel: #1f252b;
-      --panel-hover: #29313a;
-      --text: #e8eaed;
-      --muted: #8d99a6;
-      --accent: #00c030;
-      --gold: #f5c518;
-    }
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Movie<span>Ratings</span></h1>
+    <p>A personal movie rating database</p>
+  </header>
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+  <main>
+    <h2>Import from Letterboxd</h2>
+    <div class="import-box">
+      <label>ratings.csv <input type="file" id="ratingsFile" accept=".csv"></label>
+      <label>reviews.csv (optional) <input type="file" id="reviewsFile" accept=".csv"></label>
+      <button id="importBtn" class="filter-btn active">Import</button>
+      <div id="importResult" class="message"></div>
+    </div>
 
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: "Segoe UI", system-ui, sans-serif;
-      line-height: 1.5;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
+    <h2>Top Rated</h2>
+    <div id="top" class="top-list">
+      <div class="message">Loading...</div>
+    </div>
 
-    header {
-      background: #0d1013;
-      border-bottom: 1px solid #2a323a;
-      padding: 1.25rem 1.5rem;
-    }
+    <h2>All Movies</h2>
+    <div class="controls">
+      <input id="search" type="text" placeholder="Search by title...">
+    </div>
+    <div id="filters" class="filters"></div>
+    <div id="grid"></div>
+  </main>
 
-    header h1 { font-size: 1.6rem; letter-spacing: 0.5px; }
-    header h1 span { color: var(--accent); }
-    header p { color: var(--muted); font-size: 0.9rem; }
+  <footer>
+    <div class="attribution">
+      <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">
+        <img src="tmdb-logo.svg" alt="TMDB logo">
+      </a>
+      <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    </div>
+  </footer>
 
-    main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
-
-    h2 {
-      font-size: 0.95rem;
-      text-transform: uppercase;
-      letter-spacing: 1.5px;
-      color: var(--muted);
-      margin: 1.5rem 0 0.75rem;
-      padding-bottom: 0.4rem;
-      border-bottom: 1px solid #2a323a;
-    }
-
-    /* Import box */
-    .import-box { display: flex; flex-direction: column; gap: 0.6rem; background: var(--panel); padding: 1rem; border-radius: 8px; }
-    .import-box label { color: var(--muted); font-size: 0.9rem; }
-    .import-box button { align-self: flex-start; padding: 0.5rem 1.2rem; }
-    .import-box .message { text-align: left; padding: 0.5rem 0; }
-
-    /* Top rated list */
-    .top-list { display: grid; gap: 0.5rem; }
-
-    .top-item {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      background: var(--panel);
-      padding: 0.75rem 1rem;
-      border-radius: 8px;
-      transition: background 0.15s;
-    }
-
-    .top-item:hover { background: var(--panel-hover); }
-    .rank { font-size: 1.4rem; font-weight: 700; color: var(--accent); width: 2rem; }
-    .top-title { flex: 1; font-weight: 600; }
-    .top-title small { color: var(--muted); font-weight: 400; margin-left: 0.4rem; }
-    .score { color: var(--gold); font-weight: 700; }
-    .votes { color: var(--muted); font-size: 0.8rem; margin-left: 0.4rem; }
-
-    /* Controls */
-    .controls { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
-
-    #search {
-      flex: 1;
-      min-width: 200px;
-      padding: 0.6rem 0.9rem;
-      background: var(--panel);
-      border: 1px solid #2a323a;
-      border-radius: 8px;
-      color: var(--text);
-      font-size: 0.95rem;
-    }
-
-    #search:focus { outline: none; border-color: var(--accent); }
-
-    .filters { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; }
-
-    .filter-btn {
-      background: var(--panel);
-      color: var(--muted);
-      border: 1px solid #2a323a;
-      border-radius: 999px;
-      padding: 0.3rem 0.9rem;
-      font-size: 0.85rem;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-
-    .filter-btn:hover { color: var(--text); }
-    .filter-btn.active { background: var(--accent); color: #0d1013; border-color: var(--accent); font-weight: 600; }
-
-    /* Movie grid */
-    #grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-
-    .card {
-      background: var(--panel);
-      border-radius: 10px;
-      padding: 0.9rem;
-      border-top: 4px solid var(--accent);
-      transition: transform 0.15s, background 0.15s;
-    }
-
-    .card:hover { transform: translateY(-3px); background: var(--panel-hover); }
-
-    .poster {
-      width: 100%;
-      aspect-ratio: 2 / 3;
-      object-fit: cover;
-      border-radius: 6px;
-      margin-bottom: 0.75rem;
-      background: #2f3a45;
-      display: block;
-    }
-
-    .card h3 { font-size: 1.05rem; margin-bottom: 0.25rem; }
-    .meta { color: var(--muted); font-size: 0.85rem; margin-bottom: 0.7rem; }
-    .badges { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-
-    .badge {
-      font-size: 0.72rem;
-      padding: 0.15rem 0.6rem;
-      border-radius: 999px;
-      background: #2f3a45;
-      color: #cfd8e0;
-    }
-
-    .message {
-      text-align: center;
-      color: var(--muted);
-      padding: 2rem 1rem;
-      grid-column: 1 / -1;
-    }
-
-    .error { color: #ff6b6b; }
-
-    /* TMDB attribution footer */
-    footer {
-      border-top: 1px solid #2a323a;
-      background: #0d1013;
-      padding: 1.25rem 1.5rem;
-    }
-
-    .attribution {
-      max-width: 1100px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      gap:
+  <script src="app.js"></script>
+</body>
+</html>
